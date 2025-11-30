@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Models;
+
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
+
+class User extends Authenticatable
+{
+    /** @use HasFactory<\Database\Factories\UserFactory> */
+    use HasFactory, Notifiable;
+
+    const ROLE_USER = 'user';
+    const ROLE_ADMIN = 'admin';
+    const ROLE_SUPERADMIN = 'superadmin';
+
+    const BADGE_NONE = 'none';
+    const BADGE_JUNIOR = 'junior';
+    const BADGE_SENIOR = 'senior';
+    const BADGE_GOD = 'god';
+    const BADGE_PREMIUM_ADMIN = 'premium_admin';
+
+    const ROLES = [
+        self::ROLE_USER => 'User',
+        self::ROLE_ADMIN => 'Admin',
+        self::ROLE_SUPERADMIN => 'Super Admin',
+    ];
+
+    const BADGES = [
+        self::BADGE_NONE => 'None',
+        self::BADGE_JUNIOR => 'Junior',
+        self::BADGE_SENIOR => 'Senior',
+        self::BADGE_GOD => 'God',
+        self::BADGE_PREMIUM_ADMIN => 'Premium Admin',
+    ];
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+        'role',
+        'is_banned',
+        'ban_until',
+        'badge',
+        'failed_task_count',
+    ];
+
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * @var list<string>
+     */
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'ban_until' => 'datetime',
+            'is_banned' => 'boolean',
+            'failed_task_count' => 'integer',
+        ];
+    }
+
+    /**
+     * Get the user's initials
+     */
+    public function initials(): string
+    {
+        return Str::of($this->name)
+            ->explode(' ')
+            ->take(2)
+            ->map(fn($word) => Str::substr($word, 0, 1))
+            ->implode('');
+    }
+
+    /**
+     * Check if user is admin
+     */
+    public function isAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN || $this->role === self::ROLE_SUPERADMIN;
+    }
+
+    /**
+     * Check if user is super admin
+     */
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === self::ROLE_SUPERADMIN;
+    }
+
+    /**
+     * Check if user is banned
+     */
+    public function isBanned(): bool
+    {
+        return $this->is_banned && (!$this->ban_until || $this->ban_until > now());
+    }
+
+    /**
+     * Check if user has premium admin badge
+     */
+    public function isPremiumAdmin(): bool
+    {
+        return $this->badge === self::BADGE_PREMIUM_ADMIN;
+    }
+}
